@@ -1,7 +1,7 @@
 """TabPFN predicts where the intruder will be 1, 1.5 and 2 s ahead, and whether it breaches within 2 s.
 
-    python drone/tabpfn_model.py              # needs TABPFN_TOKEN in .env (repo root)
-    python drone/tabpfn_model.py --context 2000 --every 10   # smaller and faster
+    python src/tabpfn_model.py              # needs TABPFN_TOKEN in .env (repo root)
+    python src/tabpfn_model.py --context 2000 --every 10   # smaller and faster
 
 No training: TabPFN is shown example rows (its "context") and predicts the test rows from them.
 
@@ -38,7 +38,7 @@ def load(drone):
 def imm_columns(name, table):
     """The IMM's own answer as 6 extra inputs (experiment 15, "IMM + TabPFN"): its predicted move in 1 s in the
     drone's frame (forward, left, up) and how sure it is the drone goes straight / accelerates / turns.
-    Needs drone/data/imm_<name>.npz from `imm.py --drone <name>` (X2 tuning). NaN where the IMM has no answer yet;
+    Needs data/imm_<name>.npz from `imm.py --drone <name>` (X2 tuning). NaN where the IMM has no answer yet;
     TabPFN handles missing values."""
     imm = np.load(DATA / f"imm_{name}.npz")
     hi = int(np.argmin(np.abs(imm["horizons"] - 1.0)))
@@ -190,7 +190,7 @@ def main():
     out["imm_features"] = np.array(args.imm_features)
     out["fast"] = np.array(args.fast)
     np.savez_compressed(path, **out)
-    print(f"-> {path}; score with: python drone/compare.py")
+    print(f"-> {path}; score with: python src/compare.py")
 
 
 if __name__ == "__main__":

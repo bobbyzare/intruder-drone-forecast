@@ -1,7 +1,7 @@
 """The simulated world: sky, floor, the protected zone, and the menagerie drones.
 
 Shared by the keyboard viewer (view_drones.py) and the intruder dataset (intruder.py).
-Setup: drone/models/README.md.
+Setup: models/README.md.
 """
 
 import os
@@ -17,7 +17,7 @@ import numpy as np  # noqa: E402
 
 from flight import FlightController
 
-MENAGERIE = Path(__file__).parent / "models" / "mujoco_menagerie"
+MENAGERIE = Path(__file__).resolve().parent.parent / "models" / "mujoco_menagerie"
 
 # name -> (xml, start position x y z in metres, label)
 DRONES = {

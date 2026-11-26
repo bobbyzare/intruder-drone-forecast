@@ -1,8 +1,8 @@
 """Build the results folder: tables, analysis and charts for IMM vs TabPFN on the Crazyflie test flights.
 
-    python drone/report.py        # needs drone/data/imm_cf2.npz and drone/data/tabpfn_cf2.npz
+    python src/report.py        # needs data/imm_cf2.npz and data/tabpfn_cf2.npz
 
-Writes drone/results/README.md (the write-up), drone/results/*.csv (every number in it) and drone/results/charts/*.png.
+Writes results/README.md (the write-up), results/tables/*.csv (every number in it) and results/charts/*.png.
 Scoring is compare.py's: the same test rows for every model.
 """
 
@@ -19,7 +19,7 @@ from compare import (  # noqa: E402
     Z90, auc, caught_at, change_ahead, drone_frame, imm_breach_probability, realtime_predictions)
 from features import DATA  # noqa: E402
 
-OUT = Path(__file__).resolve().parent / "results"
+OUT = Path(__file__).resolve().parent.parent / "results"
 IMM_FILES = {"IMM": "imm_cf2.npz", "IMM re-tuned": "imm_cf2_cf2tuned.npz"}  # the second only if the fairness check ran
 MODELS = ["IMM", "TabPFN A", "TabPFN B"]  # + "IMM re-tuned" when its file exists (set in main)
 LONG = {"IMM": "IMM (radar standard, tuned on X2)", "TabPFN A": "TabPFN A (X2 context only)",
@@ -90,6 +90,7 @@ def gain_range(new, base, flights, n=1000):
 def main():
     OUT.mkdir(exist_ok=True)
     (OUT / "charts").mkdir(exist_ok=True)
+    (OUT / "tables").mkdir(exist_ok=True)
     table = dict(np.load(DATA / "table_cf2.npz"))
     imms = {m: np.load(DATA / f) for m, f in IMM_FILES.items() if (DATA / f).exists()}
     if "IMM re-tuned" in imms and "IMM re-tuned" not in MODELS:
@@ -144,26 +145,26 @@ def main():
         "alarm_caught_at_5pct_false": [alarm[m][1] for m in MODELS],
         "alarm_warning_s_median": [alarm[m][2] for m in MODELS],
     }).round(3)
-    summary.to_csv(OUT / "summary.csv", index=False)
+    summary.to_csv(OUT / "tables" / "summary.csv", index=False)
 
     behaviours = list(table["behaviours"])
     beh = table["behaviour"][rows]
     by_beh = pd.DataFrame({"manoeuvre": behaviours, "rows": [(beh == b).sum() for b in range(len(behaviours))],
                            **{m: [np.median(err[m][beh == b]) for b in range(len(behaviours))] for m in MODELS}})
-    by_beh.round(3).to_csv(OUT / "by_manoeuvre.csv", index=False)
+    by_beh.round(3).to_csv(OUT / "tables" / "by_manoeuvre.csv", index=False)
 
     dist = np.hypot(table["true"][rows, 0], table["true"][rows, 1])
     bins = np.digitize(dist, DIST_BINS[1:-1])
     names = [f"{a}-{b} m" for a, b in zip(DIST_BINS[:-1], DIST_BINS[1:])]
     by_dist = pd.DataFrame({"distance_to_zone_centre": names, "rows": [(bins == i).sum() for i in range(len(names))],
                             **{m: [np.median(err[m][bins == i]) for i in range(len(names))] for m in MODELS}})
-    by_dist.round(3).to_csv(OUT / "by_distance.csv", index=False)
+    by_dist.round(3).to_csv(OUT / "tables" / "by_distance.csv", index=False)
 
     changing = change_ahead(table, rows)[:, 0]
     by_change = pd.DataFrame({"moment": ["manoeuvre keeps going", "manoeuvre changes within 1 s"],
                               "rows": [(~changing).sum(), changing.sum()],
                               **{m: [np.median(err[m][~changing]), np.median(err[m][changing])] for m in MODELS}})
-    by_change.round(3).to_csv(OUT / "by_change.csv", index=False)
+    by_change.round(3).to_csv(OUT / "tables" / "by_change.csv", index=False)
 
     wins = (err["TabPFN B"] < err["IMM"]).mean()
 
@@ -212,7 +213,7 @@ def main():
         lines = ["| " + " | ".join(df.columns) + " |", "|" + "---|" * len(df.columns)]
         return "\n".join(lines + ["| " + " | ".join(cell(v) for v in r) + " |" for r in df.itertuples(index=False)])
 
-    # example sweep: TabPFN B with 0, 100, ... Crazyflie rows in its context (tabpfn_model.py --out drone/data/sweep/B_<n>.npz)
+    # example sweep: TabPFN B with 0, 100, ... Crazyflie rows in its context (tabpfn_model.py --out data/sweep/B_<n>.npz)
     sweep_text = "Not run yet."
     sweep_files = sorted((DATA / "sweep").glob("B_*.npz"), key=lambda f: int(f.stem[2:]))
     if sweep_files:
@@ -227,7 +228,7 @@ def main():
                 row[m] = np.median(np.linalg.norm(imm["mean"][r, hi].astype(float) - t, axis=1))
             out_rows.append(row)
         sweep = pd.DataFrame(out_rows)
-        sweep.round(3).to_csv(OUT / "example_sweep.csv", index=False)
+        sweep.round(3).to_csv(OUT / "tables" / "example_sweep.csv", index=False)
         fig, ax = plt.subplots(figsize=(8, 3.8), facecolor=SURFACE)
         x = np.arange(len(sweep))
         ax.plot(x, sweep["TabPFN B"], color=COLOR["TabPFN B"], linewidth=2, marker="o", markersize=8, zorder=3,
@@ -277,7 +278,7 @@ def main():
                               "median_error_m": [np.median(perr[m]) for m in order],
                               "same_model_on_pilot_a_m": [np.median(err[m]) for m in order],
                               "alarm_caught_at_5pct_false": [caught_at(palarm[m], plabel) for m in order]})
-        pilot.round(3).to_csv(OUT / "new_pilot.csv", index=False)
+        pilot.round(3).to_csv(OUT / "tables" / "new_pilot.csv", index=False)
         best_imm = min(np.median(perr["IMM"]), np.median(perr["IMM re-tuned"]))
         e_b = np.median(perr["TabPFN B"])
         verdict = (f"TabPFN B is still **{(1 - e_b / best_imm) * 100:.0f}% better** than the best IMM on a pilot it never saw."
@@ -288,7 +289,7 @@ def main():
         pilot_text = (f"Every flight so far (examples and tests) was flown by the same scripted pilot, so TabPFN could have "
                       f"learned that pilot's habits. Here {n_fl} new Crazyflie flights are flown by **pilot b**: another "
                       f"manoeuvre mix, switching about twice as often, sharper zigzags, bigger height changes "
-                      f"(`python drone/intruder.py --drone cf2 --pilot b`). Nothing was re-tuned: TabPFN keeps its pilot-a "
+                      f"(`python src/intruder.py --drone cf2 --pilot b`). Nothing was re-tuned: TabPFN keeps its pilot-a "
                       f"examples, the IMM its settings. {len(r):,} moments, {int(plabel.sum())} breach rows.\n\n"
                       + "| Model | Error on pilot b | Same model on pilot a | Breaches caught |\n|---|---|---|---|\n"
                       + "\n".join(f"| {LONG[m]} | **{np.median(perr[m]):.2f} m** | {np.median(err[m]):.2f} m | "
@@ -314,7 +315,7 @@ def main():
         pbeh = pt["behaviour"][r]
         combo = pd.DataFrame({"manoeuvre": behaviours,
                               **{m: [np.median(e[pbeh == b]) for b in range(len(behaviours))] for m, e in ce.items()}})
-        combo.round(3).to_csv(OUT / "combo_pilot_b.csv", index=False)
+        combo.round(3).to_csv(OUT / "tables" / "combo_pilot_b.csv", index=False)
         combo_text = (
             "The IMM's own answer goes into TabPFN as 6 extra inputs: its predicted move in 1 s (forward, left, up) and "
             "how sure it is the drone goes straight / accelerates / turns (`tabpfn_model.py --imm-features`). TabPFN "
@@ -351,7 +352,7 @@ def main():
         g = gain_range(re[live], re["IMM alone (every 0.1 s)"], pt["flight"][r])
         pd.DataFrame({"setup": [k.replace("*", "") for k in re], "median_error_m": [np.median(e) for e in re.values()],
                       "p90_error_m": [np.percentile(e, 90) for e in re.values()]}).round(3).to_csv(
-            OUT / "realtime.csv", index=False)
+            OUT / "tables" / "realtime.csv", index=False)
         rt_text = ("A live system cannot wait 252 ms at every 100 ms radar reading. So: the IMM answers at every reading; "
                    "every 0.3 s the fast IMM + TabPFN (example cache, 1 pass, 2,000 examples) starts on the newest "
                    "reading, and its answer arrives 0.3 s later. Until the next one, its correction (TabPFN's 1 s "
@@ -363,12 +364,12 @@ def main():
                    + f"\n\n**Live, it is {g[0]:.0f}% better than the IMM** (95% range {g[1]:.1f}-{g[2]:.1f}%, better on "
                    f"{g[3]} of {g[4]} flights).")
 
-    # speed: drone/latency.py
-    speed_text = "Not measured yet (`python drone/latency.py`)."
-    if (OUT / "latency.csv").exists():
-        lat = pd.read_csv(OUT / "latency.csv")
+    # speed: src/latency.py
+    speed_text = "Not measured yet (`python src/latency.py`)."
+    if (OUT / "tables" / "latency.csv").exists():
+        lat = pd.read_csv(OUT / "tables" / "latency.csv")
         speed_text = ("The radar gives a reading every **100 ms**, so all 4 TabPFN models (forward, left, up, alarm) must "
-                      "answer within that. IMM + TabPFN on an H100 (`python drone/latency.py`), median of 30 readings:"
+                      "answer within that. IMM + TabPFN on an H100 (`python src/latency.py`), median of 30 readings:"
                       f"\n\n{md(lat)}")
 
     fair_text = "Not run yet: the IMM was tuned on X2 flights only."
@@ -381,14 +382,14 @@ def main():
         fair_bullet = (f"- **Fair comparison:** with the IMM re-tuned on the same 50 Crazyflie flights ({e_new:.2f} m), "
                        f"TabPFN B is still **{(1 - e_b / e_new) * 100:.0f}% better**. See the fairness check below.\n")
         fair_text = (f"TabPFN B saw 1,000 rows from Crazyflie flights 0-49. To be fair, the IMM's 5 settings were tuned "
-                     f"again on the same 50 flights (`python drone/imm.py --tune --drone cf2`): `{settings}`.\n\n"
+                     f"again on the same 50 flights (`python src/imm.py --tune --drone cf2`): `{settings}`.\n\n"
                      f"| | Median error 1 s ahead |\n|---|---|\n| IMM tuned on X2 | {e_old:.2f} m |\n"
                      f"| IMM re-tuned on Crazyflie flights 0-49 | {e_new:.2f} m |\n| TabPFN B | {e_b:.2f} m |\n\n{verdict}")
 
     rel = lambda m: (np.median(err[m]) / np.median(err["IMM"]) - 1) * 100  # noqa: E731
     report = f"""# Results: IMM vs TabPFN, where will the drone be in 1 second?
 
-Generated by `python drone/report.py`. Every number below is in the CSV files next to this page.
+Generated by `python src/report.py`. Every number below is in the CSV files in `tables/`.
 
 ## Setup in one paragraph
 
@@ -473,18 +474,18 @@ The radar is noisier far away (1% of range), so everything gets harder with dist
 
 ## Videos
 
-![IMM, TabPFN B and IMM + TabPFN on the same flight](compare.gif)
+![IMM, TabPFN B and IMM + TabPFN on the same flight](gifs/compare.gif)
 
-`compare.gif` above: new pilot b, flight 78, the three best models together (from video 7 below).
+`gifs/compare.gif` above: new pilot b, flight 78, the three best models together (from video 7 below).
 Green = the real path; each colour = one model's predicted path, its ball = its guess for now, made 1 s ago.
 
-The videos are in `videos/` (not in git, too large; rebuild them all with `drone/make_videos.sh`, about 5 minutes on a
+The videos are in `videos/` (not in git, too large; rebuild them all with `./make_videos.sh`, about 5 minutes on a
 GPU). Half speed, the drone drawn 4x bigger; the error on each video is **that one flight only**: for the overall
 numbers use the tables above.
 
 | Folder / file | What it shows |
 |---|---|
-| `1_world/world_scene.mp4` | the world: building, red zone, intruder, the X2 defender hovering; no predictions (its first 14 s: `world.gif`) |
+| `1_world/world_scene.mp4` | the world: building, red zone, intruder, the X2 defender hovering; no predictions (its first 14 s: `gifs/world.gif`) |
 | `2_pilotA_flight54/1_IMM.mp4` ... `4_TabPFN-B.mp4` | pilot a, test flight 54: IMM, IMM re-tuned, TabPFN A, TabPFN B, one per video |
 | `3_newpilotB_flight78/1_IMM.mp4` ... `4_TabPFN-B.mp4` | pilot b (never seen), flight 78: the same four models |
 | `3_newpilotB_flight78/5_IMM-plus-TabPFN.mp4` | IMM + TabPFN, the best model |

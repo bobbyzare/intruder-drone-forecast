@@ -10,7 +10,7 @@
 
 A radar knows where a drone **is**. To stop it, you need where it **will be**, and a small drone can change course within a second. This matters wherever small drones are a threat: airports, stadiums, power plants, prisons.
 
-![the world: building, red zone, an intruder flying in, the X2 defender hovering](results/world.gif)
+![the world: building, red zone, an intruder flying in, the X2 defender hovering](results/gifs/world.gif)
 
 ```mermaid
 flowchart LR
@@ -210,7 +210,7 @@ flowchart LR
 
 ## 9. See it
 
-![IMM, TabPFN B and IMM + TabPFN on the same flight](results/compare.gif)
+![IMM, TabPFN B and IMM + TabPFN on the same flight](results/gifs/compare.gif)
 
 | Colour | Meaning |
 |---|---|
@@ -219,7 +219,7 @@ flowchart LR
 | 🟠 orange | TabPFN B |
 | 🟣 purple | IMM + TabPFN |
 
-All videos (not in git; `drone/make_videos.sh` makes them): list in `drone/results/README.md`, "Videos".
+All videos (not in git; `./make_videos.sh` makes them): list in `results/README.md`, "Videos".
 
 ---
 
@@ -249,4 +249,4 @@ In our video the X2 defender only hovers. Flying it to where the intruder **will
 
 ---
 
-**Run it:** `drone/README.md` · **all numbers:** `drone/results/README.md` · **every experiment:** `drone/EXPERIMENTS.md`
+**Run it:** `README.md` · **all numbers:** `results/README.md` · **every experiment:** `EXPERIMENTS.md`

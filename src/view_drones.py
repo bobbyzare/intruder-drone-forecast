@@ -1,13 +1,13 @@
 """Fly the drones yourself in the MuJoCo viewer.
 
-    python drone/view_drones.py              # both drones
-    python drone/view_drones.py --drone x2   # only the Skydio X2
-    python drone/view_drones.py --drone cf2  # only the Crazyflie 2
-    python drone/view_drones.py --selftest   # no window: fly a fixed course and print where each drone ends up
+    python src/view_drones.py              # both drones
+    python src/view_drones.py --drone x2   # only the Skydio X2
+    python src/view_drones.py --drone cf2  # only the Crazyflie 2
+    python src/view_drones.py --selftest   # no window: fly a fixed course and print where each drone ends up
 
 Two windows open: the MuJoCo viewer, and a small "Drone controls" window. Click the
 controls window, then hold keys (see KEYS). The drone you are not flying holds its position.
-The flight controller is in flight.py, the world in sim.py. Setup: drone/models/README.md.
+The flight controller is in flight.py, the world in sim.py. Setup: models/README.md.
 """
 
 import argparse

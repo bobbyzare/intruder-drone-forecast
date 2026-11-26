@@ -2,12 +2,12 @@
 
 **New to the project? Start with [`EXPLAINED.md`](EXPLAINED.md): the whole idea in diagrams.**
 
-![IMM, TabPFN B and IMM + TabPFN on the same flight](results/compare.gif)
+![IMM, TabPFN B and IMM + TabPFN on the same flight](results/gifs/compare.gif)
 
 *Green: where the drone really went. Blue: the IMM (what radars use). Orange: TabPFN. Purple: IMM + TabPFN, our best.
 Each line is where the model said the drone would be, 1 s earlier.*
 
-Part of our Prior Labs entry ("TabPFN for spatial awareness"). Branch: `drone`.
+Built at HackLab #2 (Berlin Robotics & AI Hackathon, Nov 2026) as the drone part of our team's Prior Labs entry ("TabPFN for spatial awareness"): [team repo](https://github.com/Jaseelkt007/priorlab_berlin_hack).
 Full detail and every experiment: [`EXPERIMENTS.md`](EXPERIMENTS.md).
 
 ## The idea
@@ -80,68 +80,66 @@ The alarm is about a tie. Full analysis, charts and caveats:
 
 ## Try it
 
-From the repo root, with Python 3.12 and `pip install -r drone/requirements.txt` (the exact versions used). First get
-the drone models: see `models/README.md`. TabPFN needs `TABPFN_TOKEN` in `.env` (repo root README) and a GPU.
+From the repo root, with Python 3.12 and `pip install -r requirements.txt` (the exact versions used). The drone models are
+included in `models/`. TabPFN needs `TABPFN_TOKEN` in a `.env` file in the repo root (one line: `TABPFN_TOKEN=yourkey`, from platform.priorlabs.ai) and a GPU.
 
 ```sh
-python drone/view_drones.py                      # fly the two drones with the keyboard
-python drone/intruder.py --drone cf2 --view 54   # building, red zone, an intruder, the X2 defender hovering
-python drone/demo_imm.py --view radar --tabpfn   # a test flight live: real vs IMM and TabPFN predictions
-python drone/pitch_video.py --pilot b --flight 78 --model imm,tabpfn,combo --out drone/results/videos/compare.mp4
+python src/view_drones.py                      # fly the two drones with the keyboard
+python src/intruder.py --drone cf2 --view 54   # building, red zone, an intruder, the X2 defender hovering
+python src/demo_imm.py --view radar --tabpfn   # a test flight live: real vs IMM and TabPFN predictions
+python src/pitch_video.py --pilot b --flight 78 --model imm,tabpfn,combo --out results/videos/compare.mp4
 ```
 
-Videos render offscreen, so a GPU server works: prefix `MUJOCO_GL=egl`. `drone/make_videos.sh` makes every video.
+Videos render offscreen, so a GPU server works: prefix `MUJOCO_GL=egl`. `./make_videos.sh` makes every video.
 
 ## Reproduce every result
 
 The data is not in git (402 MB). Run these in order from the repo root; times are for a laptop CPU (simulation) and
-an H100 (TabPFN). Every number in `drone/results/` then comes from the last command.
+an H100 (TabPFN). Every number in `results/` then comes from the last command.
 
 ```sh
 # 1. flights (MuJoCo) and tables
-python drone/intruder.py --flights 2000                          # X2 flights, 16 min
-python drone/intruder.py --drone cf2 --flights 300               # Crazyflie flights, pilot a, 15 min
-python drone/intruder.py --drone cf2 --pilot b --flights 250     # Crazyflie flights, pilot b (never in the examples)
-python drone/features.py                                         # tables, 30 s each
-python drone/features.py --drone cf2
-python drone/features.py --drone cf2_pilotb
+python src/intruder.py --flights 2000                          # X2 flights, 16 min
+python src/intruder.py --drone cf2 --flights 300               # Crazyflie flights, pilot a, 15 min
+python src/intruder.py --drone cf2 --pilot b --flights 250     # Crazyflie flights, pilot b (never in the examples)
+python src/features.py                                         # tables, 30 s each
+python src/features.py --drone cf2
+python src/features.py --drone cf2_pilotb
 
 # 2. the IMM (the radar standard)
-python drone/imm.py --drone x2                                   # X2 tuning; also the combo's examples
-python drone/imm.py --drone cf2
-python drone/imm.py --drone cf2_pilotb
-python drone/imm.py --tune --drone cf2                           # optional: re-finds TUNED_CF2 (already in imm.py)
-python drone/imm.py --drone cf2 --settings cf2                   # fairness check: IMM tuned on Crazyflie flights 0-49
-python drone/imm.py --drone cf2_pilotb --settings cf2
+python src/imm.py --drone x2                                   # X2 tuning; also the combo's examples
+python src/imm.py --drone cf2
+python src/imm.py --drone cf2_pilotb
+python src/imm.py --tune --drone cf2                           # optional: re-finds TUNED_CF2 (already in imm.py)
+python src/imm.py --drone cf2 --settings cf2                   # fairness check: IMM tuned on Crazyflie flights 0-49
+python src/imm.py --drone cf2_pilotb --settings cf2
 
 # 3. TabPFN (needs TABPFN_TOKEN; GPU)
-python drone/tabpfn_model.py --every 1                                                    # A and B, pilot a
-python drone/tabpfn_model.py --versions A,B --test cf2_pilotb --every 1 --out drone/data/tabpfn_cf2_pilotb.npz
-python drone/tabpfn_model.py --versions B --imm-features --test cf2_pilotb --every 1 --out drone/data/tabpfn_cf2_pilotb_combo.npz
-python drone/tabpfn_model.py --versions B --imm-features --fast --context 1000 --adapt-rows 1000 \
-    --test cf2_pilotb --every 1 --batch 10000 --out drone/data/tabpfn_cf2_pilotb_combo_fast.npz  # live replay
+python src/tabpfn_model.py --every 1                                                    # A and B, pilot a
+python src/tabpfn_model.py --versions A,B --test cf2_pilotb --every 1 --out data/tabpfn_cf2_pilotb.npz
+python src/tabpfn_model.py --versions B --imm-features --test cf2_pilotb --every 1 --out data/tabpfn_cf2_pilotb_combo.npz
+python src/tabpfn_model.py --versions B --imm-features --fast --context 1000 --adapt-rows 1000 \
+    --test cf2_pilotb --every 1 --batch 10000 --out data/tabpfn_cf2_pilotb_combo_fast.npz  # live replay
 for n in 0 100 250 500 1000 2000; do                                                      # example sweep
-    python drone/tabpfn_model.py --versions B --adapt-rows $n --out drone/data/sweep/B_$n.npz
+    python src/tabpfn_model.py --versions B --adapt-rows $n --out data/sweep/B_$n.npz
 done
-python drone/latency.py                                          # speed per radar reading -> drone/results/latency.csv
+python src/latency.py                                          # speed per radar reading -> results/tables/latency.csv
 
 # 4. results and videos
-python drone/report.py                                           # drone/results/README.md, CSVs, charts
-MUJOCO_GL=egl drone/make_videos.sh                               # drone/results/videos/, world.gif and compare.gif
+python src/report.py                                           # results/README.md, CSVs, charts
+MUJOCO_GL=egl ./make_videos.sh                               # results/videos/ and results/gifs/
 ```
 
 ## Project tree
 
 ```
-priorlab_berlin_hack/
-├── README.md                 the front page: the idea and the headline results
-├── DEBT.md                   quick fixes taken during the hackathon, and their real fix
-├── docs/                     hackathon brief and background research
-├── drone/                    all code and the drone docs
-│   ├── README.md             this page: how to run, and how to reproduce every result
-│   ├── EXPLAINED.md          the whole idea in diagrams (start here)
-│   ├── EXPERIMENTS.md        every experiment, what we tried and what we learned
-│   ├── requirements.txt      the exact package versions used
+intruder-drone-forecast/
+├── README.md                 this page: how to run, and how to reproduce every result
+├── EXPLAINED.md              the whole idea in diagrams (start here)
+├── EXPERIMENTS.md            every experiment, what we tried and what we learned
+├── requirements.txt          the exact package versions used
+├── make_videos.sh            rebuilds every video and GIF
+├── src/
 │   ├── sim.py                the MuJoCo world: building, red zone, radar mast, scenery
 │   ├── flight.py             flies a drone: "go this way" → motor commands
 │   ├── intruder.py           random intruder flights (pilots a and b), wind, the radar, data recording
@@ -153,16 +151,15 @@ priorlab_berlin_hack/
 │   ├── report.py             builds results/: write-up, CSVs, charts
 │   ├── demo_imm.py           the live 3D demo window
 │   ├── pitch_video.py        the pitch videos and GIFs
-│   ├── make_videos.sh        rebuilds every video and GIF
-│   ├── view_drones.py        fly the drones with the keyboard
-│   ├── models/README.md      how to get the drone models (MuJoCo Menagerie)
-│   ├── results/              every number we quote
-│   │   ├── README.md         all results, analysis and caveats
-│   │   ├── *.csv             the tables behind every number
-│   │   ├── charts/           the charts
-│   │   ├── world.gif, compare.gif
-│   │   └── videos/           the videos (not in git: drone/make_videos.sh)
-│   └── data/                 flights, tables, saved predictions (not in git: drone/README.md)
+│   └── view_drones.py        fly the drones with the keyboard
+├── models/                   the two drone models (MuJoCo Menagerie, with their licences)
+├── results/                  every number we quote
+│   ├── README.md             all results, analysis and caveats
+│   ├── tables/               the CSVs behind every number
+│   ├── charts/               the charts
+│   ├── gifs/                 world.gif, compare.gif
+│   └── videos/               the videos (not in git: ./make_videos.sh)
+└── data/                     empty in git; the scripts write flights, tables and predictions here
 ```
 
 ## References
@@ -177,4 +174,4 @@ priorlab_berlin_hack/
 - **Simulator:** E. Todorov, T. Erez, Y. Tassa, "MuJoCo: A physics engine for model-based control", *IROS* 2012.
 - **Drone models (Skydio X2, Bitcraze Crazyflie 2):** MuJoCo Menagerie, Google DeepMind,
   https://github.com/google-deepmind/mujoco_menagerie (commit in [`models/README.md`](models/README.md)).
-- **Related work** we read: [`docs/research/related-work.md`](../docs/research/related-work.md).
+- **Related work** we read: [`docs/research/related-work.md`](https://github.com/Jaseelkt007/priorlab_berlin_hack/blob/main/docs/research/related-work.md) in the team repo.

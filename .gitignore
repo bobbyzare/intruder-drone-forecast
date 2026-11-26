@@ -1,5 +1,7 @@
 # Drone track: local-only files
-data/
+data/*
+!data/README.md
 *.mp4
-models/mujoco_menagerie/
 MUJOCO_LOG.TXT
+.env
+__pycache__/
